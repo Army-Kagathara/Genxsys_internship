@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auth Components - Production Ready</title>
+    <link rel="stylesheet" href="styles.css">
+    <meta name="csrf-token" content="demo-csrf-token-12345">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 role="heading" aria-level="1">🔐 Auth Components v2.0</h1>
+            <p>Production-ready authentication components with security & accessibility</p>
+        </header>
+
+        <!-- Global Messages -->
+        <div id="global-messages" role="region" aria-live="polite"></div>
+
+        <div class="demo-section">
+            <div class="tabs" role="tablist" aria-label="Authentication Components">
+                <button class="tab-btn active" 
+                        role="tab" 
+                        aria-selected="true"
+                        aria-controls="login-panel"
+                        id="login-tab"
+                        onclick="showComponent('login', event)">
+                    Login
+                </button>
+                <button class="tab-btn" 
+                        role="tab" 
+                        aria-selected="false"
+                        aria-controls="register-panel"
+                        id="register-tab"
+                        onclick="showComponent('register', event)">
+                    Register
+                </button>
+                <button class="tab-btn" 
+                        role="tab" 
+                        aria-selected="false"
+                        aria-controls="reset-panel"
+                        id="reset-tab"
+                        onclick="showComponent('reset', event)">
+                    Password Reset
+                </button>
+            </div>
+            
+            <div id="component-display" role="tabpanel" aria-labelledby="login-tab">
+                <!-- Components load here -->
+            </div>
+
+            <!-- Loading Overlay -->
+            <div id="loading-overlay" class="loading-overlay" aria-hidden="true">
+                <div class="spinner" aria-label="Loading"></div>
+            </div>
+        </div>
+
+        <!-- Demo Controls -->
+        <div class="demo-controls">
+            <h2>Demo Controls</h2>
+            <div class="controls">
+                <button onclick="testValidation()" class="btn btn-secondary">
+                    Test Validation
+                </button>
+                <button onclick="clearForms()" class="btn btn-secondary">
+                    Clear All Forms
+                </button>
+                <button onclick="testError()" class="btn btn-secondary">
+                    Test Error Handling
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="auth.js"></script>
+    <script>
+        // Initialize auth component
+        let auth = null;
+        
+        // Show login by default
+        document.addEventListener('DOMContentLoaded', () => {
+            auth = new AuthComponents();
+            showComponent('login', null, true);
+            setupDemoCallbacks();
+        });
+        
+        function showComponent(type, event, isInitial = false) {
+            if (!auth) {
+                console.error('Auth component not initialized');
+                return;
+            }
+            
+            const container = document.getElementById('component-display');
+            if (!container) {
+                console.error('Component display container not found');
+                return;
+            }
+            
+            // Update active tab
+            const buttons = document.querySelectorAll('.tab-btn');
+            if (!isInitial && event && event.target) {
+                buttons.forEach(btn => {
+                    btn.classList.remove('active');
+                    btn.setAttribute('aria-selected', 'false');
+                });
+                event.target.classList.add('active');
+                event.target.setAttribute('aria-selected', 'true');
+                
+                // Update aria-labelledby
+                container.setAttribute('aria-labelledby', event.target.id);
+            }
+            
+            // Update tabpanel role
+            container.setAttribute('aria-labelledby', `${type}-tab`);
+            
+            // Load component
+            switch(type) {
+                case 'login':
+                    auth.showLogin('component-display');
+                    break;
+                case 'register':
+                    auth.showRegister('component-display');
+                    break;
+                case 'reset':
+                    auth.showPasswordReset('component-display');
+                    break;
+            }
+            
+            setupDemoCallbacks();
+        }
+        
+        function setupDemoCallbacks() {
+            if (!auth) return;
+            
+            auth.onLogin = async (data) => {
+                showGlobalMessage('Processing login...', 'info');
+                showLoading(true);
+                
+                try {
+                    // Simulate API delay
+                    await new Promise(resolve => setTimeout(resolve, 1500));
+                    
+                    // SECURITY: Never expose password
+                    console.log('Login attempt for:', data.email);
+                    
+                    // Simulate API response
+                    const response = {
+                        success: true,
+                        token: 'jwt_demo_token_12345',
+                        user: {
+                            id: 1,
+                            email: data.email,
+                            name: 'Demo User'
+                        }
+                    };
+                    
+                    showGlobalMessage('Login successful! Redirecting...', 'success');
+                    setTimeout(() => {
+                        showGlobalMessage('', '');
+                    }, 3000);
+                    
+                    return response;
+                } catch (error) {
+                    showGlobalMessage('Login failed. Please try again.', 'error');
+                    throw error;
+                } finally {
+                    showLoading(false);
+                }
+            };
+            
+            auth.onRegister = async (data) => {
+                showGlobalMessage('Creating account...', 'info');
+                showLoading(true);
+                
+                try {
+                    await new Promise(resolve => setTimeout(resolve, 2000));
+                    
+                    console.log('Registration attempt:', {
+                        name: data.name,
+                        email: data.email
+                    });
+                    
+                    showGlobalMessage(`Account created for ${data.name}!`, 'success');
+                    
+                    return {
+                        success: true,
+                        userId: Math.floor(Math.random() * 1000)
+                    };
+                } catch (error) {
+                    showGlobalMessage('Registration failed. Please try again.', 'error');
+                    throw error;
+                } finally {
+                    showLoading(false);
+                }
+            };
+            
+            auth.onPasswordReset = async (data) => {
+                showGlobalMessage('Sending reset link...', 'info');
+                showLoading(true);
+                
+                try {
+                    await new Promise(resolve => setTimeout(resolve, 1500));
+                    
+                    console.log('Password reset requested for:', data.email);
+                    
+                    showGlobalMessage(`Reset link sent to ${data.email}`, 'success');
+                    
+                    return { success: true };
+                } catch (error) {
+                    showGlobalMessage('Failed to send reset link.', 'error');
+                    throw error;
+                } finally {
+                    showLoading(false);
+                }
+            };
+            
+            // Navigation callbacks
+            auth.onShowLogin = () => {
+                const loginTab = document.getElementById('login-tab');
+                if (loginTab) loginTab.click();
+            };
+            
+            auth.onShowRegister = () => {
+                const registerTab = document.getElementById('register-tab');
+                if (registerTab) registerTab.click();
+            };
+        }
+        
+        function showGlobalMessage(message, type = 'info') {
+            const container = document.getElementById('global-messages');
+            if (!container) return;
+            
+            if (!message) {
+                container.innerHTML = '';
+                return;
+            }
+            
+            container.innerHTML = `
+                <div class="global-message ${type}" role="alert">
+                    ${message}
+                </div>
+            `;
+            
+            // Auto-clear success messages
+            if (type === 'success') {
+                setTimeout(() => {
+                    container.innerHTML = '';
+                }, 5000);
+            }
+        }
+        
+        function showLoading(show) {
+            const overlay = document.getElementById('loading-overlay');
+            if (!overlay) return;
+            
+            if (show) {
+                overlay.style.display = 'flex';
+                overlay.setAttribute('aria-hidden', 'false');
+            } else {
+                overlay.style.display = 'none';
+                overlay.setAttribute('aria-hidden', 'true');
+            }
+        }
+        
+        // Demo functions
+        function testValidation() {
+            const container = document.getElementById('component-display');
+            if (!container) return;
+            
+            const emailInput = container.querySelector('input[type="email"]');
+            if (emailInput) {
+                emailInput.value = 'invalid-email';
+                emailInput.dispatchEvent(new Event('input'));
+            }
+            
+            showGlobalMessage('Testing validation rules...', 'info');
+        }
+        
+        function clearForms() {
+            if (auth && typeof auth.clearForms === 'function') {
+                auth.clearForms('component-display');
+                showGlobalMessage('All forms cleared', 'info');
+            }
+        }
+        
+        function testError() {
+            showGlobalMessage('Simulating API error...', 'error');
+            setTimeout(() => {
+                showGlobalMessage('', '');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
